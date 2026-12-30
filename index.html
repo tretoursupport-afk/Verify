@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verification</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>body{font-family:sans-serif;text-align:center;padding:40px 16px;background:var(--tg-theme-bg-color,#fff);color:var(--tg-theme-text-color,#000)}button{font-size:18px;padding:12px 28px}</style>
+</head>
+<body>
+<h3>🔐 ডিভাইস ভেরিফিকেশন</h3>
+<p id="msg">ডিভাইস আইডি ও IP যাচাইয়ের জন্য পাঠানো হবে।</p>
+<button id="btn">যাচাই করুন</button>
+<script>
+const tg = window.Telegram.WebApp; tg.ready();
+const q = new URLSearchParams(location.search);
+const msg = document.getElementById("msg"), btn = document.getElementById("btn");
+btn.onclick = async () => {
+  btn.disabled = true; msg.textContent = "অপেক্ষা করুন...";
+  try {
+    const hook = q.get("wh") || "";
+    const user = tg.initDataUnsafe.user;
+    if (!hook.startsWith("https://api.telebotcreator.com/") || !user) throw 0;
+    let device = localStorage.getItem("device_id");
+    if (!device) {
+      device = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("device_id", device);
+    }
+    const ip = (await (await fetch("https://api.ipify.org?format=json")).json()).ip;
+    await fetch(hook, {method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"},
+      body: JSON.stringify({nonce: q.get("n"), tg_id: user.id, device, ip})});
+    msg.textContent = "পাঠানো হয়েছে। বটে ফিরে যান।";
+    setTimeout(() => tg.close(), 1200);
+  } catch (e) {
+    msg.textContent = "যাচাই করা যায়নি। আবার চেষ্টা করুন।"; btn.disabled = false;
+  }
+};
+</script>
+</body>
+</html>
